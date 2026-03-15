@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>我的追剧清单</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, sans-serif;
+    }
+    body {
+      background: #111;
+      color: #fff;
+      padding: 30px 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 24px;
+      font-size: 26px;
+    }
+    .input-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+      outline: none;
+    }
+    button {
+      padding: 12px 16px;
+      background: #e63946;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .item {
+      background: #222;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .item button {
+      background: #444;
+      padding: 6px 10px;
+      font-size: 13px;
+      margin-left: 6px;
+    }
+    .watched {
+      opacity: 0.6;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <h1>我的追剧清单</h1>
+
+  <div class="input-bar">
+    <input id="title" placeholder="输入电影/剧集名" />
+    <button onclick="addMovie()">添加</button>
+  </div>
+
+  <div id="list"></div>
+
+  <script>
+    const listEl = document.getElementById('list');
+
+    // 加载列表
+    async function loadMovies() {
+      const res = await fetch('http://localhost:4000/movies');
+      const movies = await res.json();
+      render(movies);
+    }
+
+    // 渲染页面
+    function render(movies) {
+      listEl.innerHTML = movies.map(m => `
+        <div class="item ${m.watched ? 'watched' : ''}">
+          <span>${m.title}</span>
+          <div>
+            <button onclick="toggle(${m.id})">${m.watched ? '已看' : '未看'}</button>
+            <button onclick="del(${m.id})">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 添加
+    async function addMovie() {
+      const title = document.getElementById('title').value.trim();
+      if (!title) return;
+      await fetch('http://localhost:4000/movies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      document.getElementById('title').value = '';
+      loadMovies();
+    }
+
+    // 切换状态
+    async function toggle(id) {
+      await fetch(`http://localhost:4000/movies/${id}/toggle`, {
+        method: 'PATCH'
+      });
+      loadMovies();
+    }
+
+    // 删除
+    async function del(id) {
+      await fetch(`http://localhost:4000/movies/${id}`, {
+        method: 'DELETE'
+      });
+      loadMovies();
+    }
+
+    // 一进来就加载
+    loadMovies();
+  </script>
+</body>
+</html>
